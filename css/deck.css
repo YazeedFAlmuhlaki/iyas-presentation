@@ -1,0 +1,101 @@
+/* Iyas deck — base system. Canvas 1920×1080 (the original deck's design size). */
+@font-face { font-family: 'Thmanyah Serif Display'; src: url('../fonts/thmanyahserifdisplay-Black.woff2') format('woff2'); font-weight: 900; font-style: normal; font-display: block; }
+@font-face { font-family: 'Thmanyah Serif Display'; src: url('../fonts/thmanyahserifdisplay-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: block; }
+@font-face { font-family: 'Thmanyah Sans'; src: url('../fonts/thmanyahsans-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: 'Thmanyah Sans'; src: url('../fonts/thmanyahsans-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: block; }
+
+:root {
+  --cream: #f7f6f2;
+  --paper: #fdfcfa;
+  --panel: #efebe4;
+  --panel-2: #ece7dd;
+  --rule: #e3ded5;
+  --rule-2: #cfc8bc;
+  --ink: #161514;
+  --ink-2: #3a3835;
+  --mute: #5b564f;
+  --mute-2: #8e887e;
+  --mute-3: #ada497;
+  --green: #1f4d3a;
+  --green-tint: #dce5df;
+  --green-soft: #a9d3bc;
+  --rust: #a3301a;
+  --rust-tint: #f6e3dd;
+  --brown: #7a5326;
+  --sand: #efe4d3;
+  --serif: 'Thmanyah Serif Display', Georgia, serif;
+  --sans: 'Thmanyah Sans', 'Helvetica Neue', Arial, sans-serif;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --t: 260ms;
+}
+.reduce-motion, .reduce-motion * { --t: 0ms; }
+@media (prefers-reduced-motion: reduce) { :root { --t: 0ms; } }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--cream); overflow: hidden; }
+body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+/* Note: no text-wrap: pretty — WebKit/Safari re-breaks lines with it and fixed-position blocks then overlap. */
+img { display: block; }
+
+#stage { position: fixed; inset: 0; overflow: hidden; }
+#deck { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; background: var(--cream); overflow: hidden;
+  visibility: hidden; opacity: 0; transition: opacity var(--t) var(--ease), visibility 0s linear var(--t); }
+.slide.is-current { visibility: visible; opacity: 1; transition: opacity var(--t) var(--ease), visibility 0s; z-index: 1; }
+.slide .notes { display: none; }
+html:not(.js) .slide:first-of-type { visibility: visible; opacity: 1; }
+
+/* utilities */
+.abs { position: absolute; }
+.serif { font-family: var(--serif); font-weight: 900; }
+.sans { font-family: var(--sans); }
+.b { font-weight: 700; }
+.rust { color: var(--rust); }
+.green { color: var(--green); }
+.mute { color: var(--mute); }
+.mute2 { color: var(--mute-2); }
+p, h1, h2, h3, h4, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+
+/* progress pills (top right) */
+.pills { position: absolute; top: 54px; right: 124px; height: 44px; display: flex; align-items: center; }
+.pill { height: 44px; padding: 0 18px; display: grid; place-items: center; font: 700 24px/1 var(--sans); color: var(--mute-2); position: relative; letter-spacing: .01em; }
+.pill.is-on { color: var(--cream); }
+.pill.is-on::before { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 22px; background: var(--ink); z-index: -1; }
+.pill { z-index: 0; }
+.pill-dash { width: 28px; height: 2px; background: var(--rule); margin: 0 14px; }
+
+/* header */
+.slide-head { position: absolute; left: 128px; top: 128px; right: 128px; }
+.sec-label { font: 700 24px/1.3 var(--sans); color: var(--mute); }
+.sec-label .sec-num { font-family: var(--serif); font-weight: 900; color: var(--mute-3); margin-right: 8px; }
+.slide-title { font: 900 72px/1.12 var(--serif); color: var(--ink); margin-top: 10px; letter-spacing: -0.005em; }
+.slide-sub { font: 400 34px/1.35 var(--sans); color: var(--mute); margin-top: 18px; }
+
+/* footer */
+.slide-foot { position: absolute; left: 128px; right: 128px; bottom: 56px; height: 48px; }
+.foot-mark { position: absolute; left: 0; top: 0; height: 48px; width: auto; }
+.foot-page { position: absolute; right: 0; top: 14px; font: 700 24px/1 var(--sans); color: var(--mute); }
+
+/* navigation affordance (outside the content; fades unless the pointer moves) */
+#nav-hint { position: fixed; right: 18px; bottom: 14px; display: flex; gap: 8px; align-items: center; z-index: 20; opacity: 0;
+  transition: opacity 400ms; font: 700 13px/1 var(--sans); color: var(--mute-2); }
+body.show-nav #nav-hint { opacity: .85; }
+.nav-btn { width: 30px; height: 30px; border-radius: 15px; border: 1px solid var(--rule-2); background: var(--paper); color: var(--mute);
+  font: 400 20px/1 var(--sans); cursor: pointer; padding: 0 0 2px; }
+.nav-btn:hover { color: var(--ink); border-color: var(--mute-2); }
+
+/* speaker notes drawer */
+#notes-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; z-index: 30; background: #22211f; color: #f1eee8;
+  padding: 18px 28px 22px; font: 400 17px/1.5 var(--sans); box-shadow: 0 -2px 0 rgba(0,0,0,.2); }
+#notes-panel h4 { font: 700 13px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #b9b2a6; margin-bottom: 8px; }
+#notes-panel p + p, #notes-panel ul { margin-top: 8px; }
+#notes-panel li { margin-left: 1.1em; list-style: disc; }
+
+@media print { #nav-hint, #notes-panel { display: none !important; } }
+
+/* diagram slides: compact title + right-aligned figure caption on the title row */
+.slide--content.dg .slide-title { font-size: 64px; }
+.slide-cap { position: absolute; right: 128px; top: 196px; font: 700 26px/1.3 var(--sans); color: var(--mute-2); text-align: right; }
+.slide-cap em { font-style: normal; color: var(--mute-3); }
+svg.dg-full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
