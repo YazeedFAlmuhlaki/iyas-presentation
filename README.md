@@ -29,8 +29,11 @@ No internet connection, installation, or local server is required. Keep the acco
 | **N** | Toggle speaker notes |
 | **M** | Toggle reduced motion |
 | **Esc** | Return to the complete diagram or overview |
+| **E** | Open or close the illustrative example on the sequence-diagram slides (21–22) |
 
 On interactive diagram slides, click a stage, message, class, or panel to focus on it. Click the selected element again—or empty space—to return to the complete view.
+
+On the sequence-diagram slides, press **E** (or click **Example** beside the page number) to replace the diagram with its illustrative example, starting at the highlighted message. While the example is open, the arrow keys step through it without leaving the slide; **Esc** returns to the diagram at the same step.
 
 ## Prototype video
 

@@ -148,6 +148,7 @@
     var gF = D.el('g', { class: 'sq-frames' }, svg), gL = D.el('g', { class: 'sq-lines' }, svg), gA = D.el('g', { class: 'sq-acts' }, svg),
       gM = D.el('g', { class: 'sq-msgs' }, svg), gT = D.el('g', { class: 'sq-frame-labels' }, svg);
     var list = msgs(part);
+    svg.__F = [];           // fragment boxes, used by the camera to frame a message with its loop / alt
     LIFE.forEach(function (l) {
       var k = l[0], cx = X[k];
       if (k === 'U') {
@@ -173,6 +174,8 @@
       if (f.op === 'loop' && f.a === 15) { top = L[15].y - 54 - gx; bot = L[16].y + 34 + (L[16].lines.length - 1) * 20; }
       if (f.op === 'loop' && f.a === 11) { bot = L[16].y + 48 + (L[16].lines.length - 1) * 20; }
       D.el('rect', { x: x1, y: top, width: x2 - x1, height: bot - top, fill: 'none', stroke: '#161514', 'stroke-width': 1.4 }, gF);
+      svg.__F.push({ op: f.op, a: f.a, b: f.b, x1: x1, x2: x2, top: top, bot: bot,
+        lx2: gd.x + Math.max.apply(null, gd.lines.map(function (t) { return D.measure(t, 15, 700); })) });   // right end of the guard
       var tw = gd.tw, gt = D.el('g', { class: 'sq-frame' }, gT);
       D.el('path', { d: 'M' + x1 + ' ' + top + ' H' + (x1 + tw) + ' V' + (top + 15) + ' L' + (x1 + tw - 8) + ' ' + (top + 23) + ' H' + x1 + ' Z', fill: '#efebe4', stroke: '#161514', 'stroke-width': 1.4 }, gt);
       D.text(gt, x1 + 8, top + 4, 15, f.op, { w: 700 });
@@ -291,8 +294,12 @@
     panel.querySelector('.ex-explain').setAttribute('data-kind', m ? m.k : '');
   }
 
-  // ---------- view: the overview fits the whole diagram; a focused message is shown at full size ----------
-  var VIEW = { w: 1664, h: 704, fw: 1030 };
+  // ---------- view: the overview fits the whole diagram; a focused message is shown enlarged, across the full width ----------
+  var VIEW = { w: 1664, h: 704, fw: 1664 };
+  var K_MAX = 1.2;        // focused zoom ceiling (projector readability); wider framings scale down so they stay in view
+  var K_CTX = 1.0;        // an outer fragment is added to the framing only while the zoom stays at least this large
+  var PAD = { l: 72, r: 92, b: 40 };   // screen px kept clear: left fade (when panned), right fade, bottom fade
+  var HEAD_H = 84;        // sticky lifeline header height (diagram units) covering the top of the view when scrolled
   function place(slide, sel) {
     var svg = slide.querySelector('svg.sq'), H = svg.__H, hd = slide.querySelector('svg.sqh');
     if (!sel) {
@@ -303,29 +310,125 @@
     }
     var m = M.filter(function (x) { return x.n === sel; })[0], L = svg.__L[sel];
     var xs = m.note ? [X.W - 40, X.W + 600] : [X[m.f], X[m.t] + (m.f === m.t ? 320 : 0)];
-    var cx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, cy = L.y;
+    var cy = L.y;
     // the label must be fully in view (it sits at the sending end); then show as much of the arrow as fits
     var lw = Math.max.apply(null, L.lines.map(function (t) { return D.measure(t, FS, 700); }));
     var lx = m.note ? [X.U, X.W + 600] : m.f === m.t ? [X[m.f], X[m.f] + 44 + lw] : L.dir > 0 ? [X[m.f], X[m.f] + 17 + lw] : [X[m.f] - 17 - lw, X[m.f]];
     // a message longer than the view (with its label) is shown slightly smaller so both ends and the arrowhead stay visible
     var lo = Math.min(lx[0], xs[0], xs[1]), hi = Math.max(lx[1], xs[0], xs[1]) + 14;
-    var k = Math.min(1, (VIEW.fw - 150) / (hi - lo));   // 64 px left (fade when panned) + 84 px right
-    var want = Math.max(Math.min(VIEW.fw / 2 - cx * k, 64 - lo * k), VIEW.fw - 84 - hi * k);   // right margin clears the edge fade
-    var tx = Math.max(Math.min(want, 0), VIEW.fw - W * k), ty = Math.max(Math.min(VIEW.h * 0.45 - cy * k, 0), VIEW.h - H * k);
+    // context: the message is framed together with the fragments that enclose it, innermost first, as long as the zoom
+    // stays at or above K_CTX. A fragment too wide for that (the full-width alt) is background: its boundaries may
+    // extend beyond the view, and only its operator and guard are added, when they fit without lowering the zoom.
+    var avail = VIEW.fw - PAD.l - PAD.r, box = [lo, hi], used = [], bg = [];
+    var zoomFor = function (b) { return Math.min(K_MAX, Math.max(avail / (b[1] - b[0]), (VIEW.fw - PAD.r) / b[1])); };
+    (svg.__F || []).filter(function (F) { return sel >= F.a && sel <= F.b; })
+      .sort(function (a, b) { return (a.x2 - a.x1) - (b.x2 - b.x1); })
+      .forEach(function (F) {
+        var nb = [Math.min(box[0], F.x1), Math.max(box[1], F.x2)];
+        if (!bg.length && zoomFor(nb) >= K_CTX) { box = nb; used.push(F); } else bg.push(F);
+      });
+    var k = zoomFor(box), labels = [];
+    var cyMsgBot = L.y + (m.f === m.t ? 32 + (L.lines.length - 1) * 20 : 14) + (m.note ? 80 : 0);
+    bg.forEach(function (F) {
+      var nb = [Math.min(box[0], F.x1), Math.max(box[1], F.lx2 + 8)];
+      var fitsV = (cyMsgBot - F.top + HEAD_H + 8) * k <= VIEW.h - PAD.b;   // its top and the message fit in one view
+      if (fitsV && zoomFor(nb) >= k - 1e-6) { box = nb; labels.push(F); }
+    });
+    svg.__used = used; svg.__labels = labels;
+    // horizontal: centre the framed box; the diagram may pan as far as the right-hand lifelines need, inactive lifelines
+    // leave the view; the box itself always stays clear of the edge fades
+    var tx = PAD.l + (avail - (box[1] - box[0]) * k) / 2 - box[0] * k;
+    tx = Math.max(Math.min(tx, 0), VIEW.fw - W * k);        // no empty band beyond either end of the diagram
+    tx = Math.min(tx, VIEW.fw - PAD.r - box[1] * k);        // right end of the box clear of the right fade
+    if (tx < -4) tx = Math.min(Math.max(tx, PAD.l - box[0] * k), 0);   // left end clear of the left fade once panned
+    // vertical: the message just above centre; if an enclosing fragment's top (operator and guard) can be shown as well,
+    // with the message still in view, move up to it (outermost first), below the sticky lifeline header
+    var top0 = L.y - (L.lines.length + 1) * 20, tops = labels.concat(used.slice().reverse());   // outermost first
+    var ty = VIEW.h * 0.45 - cy * k;
+    for (var i = 0; i < tops.length; i++) {
+      var t = (HEAD_H + 8) * k - tops[i].top * k;
+      if (t <= ty) break;                                   // already visible
+      if (cyMsgBot * k + t <= VIEW.h - PAD.b) { ty = t; break; }
+    }
+    ty = Math.max(Math.min(ty, 0), VIEW.h - H * k);
+    if (top0 * k + ty < (ty < -10 ? HEAD_H * k : 0)) ty = Math.min(0, (ty < -10 ? HEAD_H * k : 0) - top0 * k);
     svg.style.transform = 'translate(' + Math.round(tx) + 'px,' + Math.round(ty) + 'px) scale(' + k.toFixed(4) + ')';
     hd.style.transform = 'translateX(' + Math.round(tx) + 'px) scale(' + k.toFixed(4) + ')';
     slide.querySelector('.sq-view').classList.toggle('is-panned', tx < -4);
     hd.style.opacity = ty < -10 ? 1 : 0;
   }
 
+  // ---------- example view: an optional full-slide alternative to the diagram, opened with E (or the footer toggle) ----------
+  // It starts at the message highlighted in the diagram and steps on its own; the deck step and the address stay where
+  // they were, so closing (Esc) returns to the diagram exactly as it was left.
+  var START = { 1: 'No data values exist yet. → steps through the messages.',
+                2: 'Continues from part 1: the same order 101. → steps through the messages.' };
+  function makeToggle(slide) {
+    var foot = slide.querySelector('.slide-foot'), panel = slide.querySelector('.sq-ex');
+    panel.id = panel.id || 'sq-ex-' + slide.id;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'sq-toggle';
+    b.setAttribute('aria-controls', panel.id); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-keyshortcuts', 'E');
+    b.innerHTML = '<span class="sq-toggle-t">Example</span><kbd>E</kbd>';
+    // a pointer click never leaves focus on the button, so Space and Enter keep advancing the presentation
+    b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    b.addEventListener('click', function () { toggleEx(slide); });
+    // keyboard users can Tab to it; Enter and Space then toggle it once, without also stepping the presentation
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) toggleEx(slide); }
+    });
+    foot.appendChild(b);
+  }
+  function setToggle(slide, open) {
+    var b = slide.querySelector('.sq-toggle'); if (!b) return;
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    b.querySelector('.sq-toggle-t').textContent = open ? 'Diagram' : 'Example';
+    b.querySelector('kbd').textContent = open ? 'Esc' : 'E';
+  }
+  function showEx(slide) {
+    var ex = slide.__ex, panel = slide.querySelector('.sq-ex'), list = msgs(ex.part);
+    var sel = ex.step > 0 ? list[ex.step - 1].n : null;
+    renderPanel(panel, sel || ex.base, sel);
+    if (!sel) { setV(panel, 'mlab', 'Starting state', false); setV(panel, 'mx', START[ex.part], false); }
+    panel.setAttribute('data-step', ex.step);
+    replay(slide);
+  }
+  function openEx(slide) {
+    var ex = slide.__ex; if (ex.open) return;
+    ex.open = true; ex.at = window.Iyas.current.step; ex.step = ex.at;
+    slide.classList.add('sq-ex-open'); setToggle(slide, true);
+    showEx(slide);
+  }
+  function closeEx(slide) {
+    var ex = slide.__ex; if (!ex || !ex.open) return;
+    ex.open = false;
+    slide.classList.remove('sq-ex-open'); setToggle(slide, false);
+  }
+  function toggleEx(slide) { if (slide.__ex.open) closeEx(slide); else openEx(slide); }
+
   function make(part) {
     var list = msgs(part), base = part === 1 ? 0 : 16;
     return {
       steps: list.length + 1,
-      render: function (slide, step) {
+      // while the example is open, next/prev step the example and never leave the slide
+      nav: function (slide, dir) {
+        var ex = slide.__ex; if (!ex || !ex.open) return false;
+        var s = Math.max(0, Math.min(list.length, ex.step + dir));
+        if (s !== ex.step) { ex.step = s; showEx(slide); }
+        return true;
+      },
+      key: function (slide, k, e) {
+        var ex = slide.__ex; if (!ex) return false;
+        if (k === 'e' || k === 'E') { if (!e.repeat) toggleEx(slide); return true; }
+        if (k === 'Escape' && ex.open) { closeEx(slide); return true; }
+        return false;
+      },
+      render: function (slide, step, opts) {
         var svg = slide.querySelector('svg.sq'), panel = slide.querySelector('.sq-ex');
         if (!svg.firstChild) {
           drawUml(svg, part); drawHeader(slide.querySelector('svg.sqh')); buildPanel(panel);
+          slide.__ex = { part: part, base: base, open: false, at: 0, step: 0 };
+          makeToggle(slide);
           svg.addEventListener('click', function (ev) {
             var page = +slide.getAttribute('data-page') - 1, g = ev.target.closest('.sq-msg');
             if (!g) { window.Iyas.go(page, 0); return; }
@@ -333,12 +436,15 @@
             if (window.Iyas.current.page - 1 === page && window.Iyas.current.step === i + 1) replay(slide); else window.Iyas.go(page, i + 1);
           });
         }
+        // arriving at the slide, or moving to another step (typed address, click), always shows the diagram
+        if (slide.__ex.open && ((opts && opts.entering) || step !== slide.__ex.at)) closeEx(slide);
         var sel = step > 0 ? list[step - 1].n : null;
         slide.classList.toggle('sq-focused', !!sel);
         svg.classList.toggle('has-sel', !!sel);
         svg.querySelectorAll('.sq-msg').forEach(function (g) { g.classList.toggle('is-sel', +g.getAttribute('data-n') === sel); });
-        renderPanel(panel, sel || base, sel);
         place(slide, sel);
+        if (slide.__ex.open) { showEx(slide); return; }   // a re-render of the same step (e.g. M) keeps the example where it was
+        renderPanel(panel, sel || base, sel);
         replay(slide);
       }
     };

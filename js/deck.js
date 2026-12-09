@@ -46,8 +46,10 @@
     document.getElementById('nav-count').textContent = (i + 1) + ' / ' + slides.length;
     renderNotes();
   }
-  function next() { if (step < stepsOf(cur) - 1) show(cur, step + 1); else if (cur < slides.length - 1) show(cur + 1, 0); }
-  function prev() { if (step > 0) show(cur, step - 1); else if (cur > 0) show(cur - 1, 'last'); }
+  // a controller may take over next/prev while it shows an alternative view of its slide (ctrl.nav returns true)
+  function navHook(dir) { var c = ctrlOf(cur); return !!(c && c.nav && c.nav(slides[cur], dir)); }
+  function next() { if (navHook(1)) return; if (step < stepsOf(cur) - 1) show(cur, step + 1); else if (cur < slides.length - 1) show(cur + 1, 0); }
+  function prev() { if (navHook(-1)) return; if (step > 0) show(cur, step - 1); else if (cur > 0) show(cur - 1, 'last'); }
 
   function renderNotes() {
     var panel = document.getElementById('notes-panel');
@@ -68,6 +70,9 @@
     var tg = e.target;
     if (tg && tg.closest && tg.closest('video, audio, input, textarea, select, [data-no-nav]')) return;
     var k = e.key;
+    // slide-specific keys (e.g. E / Esc for the sequence-diagram example) take precedence when the controller handles them
+    var c = ctrlOf(cur);
+    if (c && c.key && c.key(slides[cur], k, e)) { e.preventDefault(); return; }
     if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter' || k === 'ArrowDown') { e.preventDefault(); next(); }
     else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace' || k === 'ArrowUp') { e.preventDefault(); prev(); }
     else if (k === 'Escape') { if (step > 0) { e.preventDefault(); show(cur, 0); } }
