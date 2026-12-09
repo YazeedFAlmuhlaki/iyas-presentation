@@ -54,8 +54,10 @@
 
 /* ---------- sequence diagrams (rebuilt) ---------- */
 .sl-seq .slide-title { font-size: 58px; }
-.sq-view { position: absolute; left: 128px; top: 266px; width: 1664px; height: 704px; overflow: hidden; transition: width 360ms var(--ease); }
-.sl-seq.sq-focused .sq-view { width: 1030px; }
+/* the diagram always uses the full content width; the example is an alternative view of the same area (E / footer toggle) */
+.sq-view { position: absolute; left: 128px; top: 266px; width: 1664px; height: 704px; overflow: hidden;
+  transition: opacity var(--t) var(--ease), visibility 0s; }
+.sl-seq.sq-ex-open .sq-view { opacity: 0; visibility: hidden; transition: opacity var(--t) var(--ease), visibility 0s linear var(--t); }
 .sq-view svg.sq { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform 420ms var(--ease); overflow: visible; }
 .reduce-motion .sq-view, .reduce-motion .sq-view svg.sq { transition: none; }
 @media (prefers-reduced-motion: reduce) { .sq-view, .sq-view svg.sq, .sq-view svg.sqh { transition: none; } }
@@ -66,47 +68,50 @@
 .sq .sq-msg.is-sel .sq-head { stroke-width: 2.2; }
 .sq .sq-msg.is-sel .sq-lab { font-weight: 700; fill: #161514; }
 .sq text.sq-lab, .sq text.sq-guard { paint-order: stroke; stroke: #f7f6f2; stroke-width: 4px; stroke-linejoin: round; }
-.sq-sep { left: 1176px; top: 266px; width: 2px; height: 704px; background: var(--rule); opacity: 0; transition: opacity var(--t); }
-.sq-ex { left: 1206px; top: 262px; width: 586px; height: 714px; font-family: var(--sans); color: var(--ink); opacity: 0; visibility: hidden; transition: opacity var(--t) var(--ease); }
-.sl-seq.sq-focused .sq-sep { opacity: 1; }
-.sl-seq.sq-focused .sq-ex { opacity: 1; visibility: visible; }
-.sq-ex .ex-explain { background: var(--panel); border-radius: 16px; padding: 16px 20px 16px; height: 246px; overflow: hidden; }
+.sq-ex { left: 128px; top: 266px; width: 1664px; height: 704px; font-family: var(--sans); color: var(--ink); opacity: 0; visibility: hidden;
+  transition: opacity var(--t) var(--ease), visibility 0s linear var(--t); }
+.sl-seq.sq-ex-open .sq-ex { opacity: 1; visibility: visible; transition: opacity var(--t) var(--ease), visibility 0s; }
+/* example view: a two-column composition in the diagram's area — the message explained (left), the example data it acts on (right) */
+.sl-seq .sq-ex { display: grid; grid-template-columns: 624px 1fr; column-gap: 76px; align-items: start; }
+.sq-ex .ex-explain { background: var(--panel); border-radius: 18px; padding: 30px 34px 32px; }
 .sq-ex .ex-explain[data-kind="data"] { background: var(--green-tint); }
-.sq-ex .ex-msg { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-.sq-ex .ex-msg b { font: 700 21px/1.25 var(--sans); }
-.sq-ex .ex-msg span { font: 700 13px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); white-space: nowrap; }
-.sq-ex .ex-x { margin-top: 8px; font: 400 19px/1.36 var(--sans); color: var(--ink-2); }
-.sq-ex .ex-cause { margin-top: 8px; font: 400 16px/1.42 var(--sans); color: var(--ink); }
+.sq-ex .ex-msg { display: flex; flex-direction: column-reverse; gap: 12px; }
+.sq-ex .ex-msg b { font: 700 32px/1.22 var(--sans); overflow-wrap: anywhere; }
+.sq-ex .ex-msg span { font: 700 15px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); white-space: nowrap; }
+.sq-ex .ex-msg span:empty { display: none; }
+.sq-ex .ex-x { margin-top: 18px; font: 400 25px/1.42 var(--sans); color: var(--ink-2); }
+.sq-ex .ex-cause { margin-top: 18px; padding-top: 16px; border-top: 2px solid rgba(22, 21, 20, .09); font: 400 20px/1.5 var(--sans); color: var(--ink); }
 .sq-ex .ex-cause:empty { display: none; }
-.sq-ex .ex-cause span { display: inline-block; min-width: 0; margin-right: 8px; font-weight: 700; color: var(--mute); }
-.sq-ex .ex-body { margin-top: 10px; }
+.sq-ex .ex-cause span { display: block; margin: 12px 0 3px; font: 700 15px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.sq-ex .ex-cause span:first-child { margin-top: 0; }
+.sq-ex .ex-body { margin-top: 4px; }
 .sq-ex .ex-top { display: flex; justify-content: space-between; align-items: center; }
-.sq-ex .ex-k { font: 700 16px/1 var(--sans); color: var(--mute); letter-spacing: .01em; }
-.sq-ex .ex-job { display: flex; align-items: center; gap: 8px; font: 700 16px/1 var(--sans); color: var(--mute); }
-.sq-ex .ex-job b { display: inline-block; min-width: 100px; text-align: center; padding: 5px 10px; border-radius: 14px; background: var(--panel); color: var(--ink); font: 700 16px/1 var(--sans); }
+.sq-ex .ex-k { font: 700 19px/1 var(--sans); color: var(--mute); letter-spacing: .01em; }
+.sq-ex .ex-job { display: flex; align-items: center; gap: 12px; font: 700 19px/1 var(--sans); color: var(--mute); }
+.sq-ex .ex-job b { display: inline-block; min-width: 140px; text-align: center; padding: 8px 16px; border-radius: 18px; background: var(--panel); color: var(--ink); font: 700 20px/1 var(--sans); }
 .sq-ex .ex-job.is-done b { background: var(--green-tint); color: var(--green); }
 .sq-ex.is-stopped .ex-job b { background: var(--rust-tint); color: var(--rust); }
-.sq-ex .ex-rules { margin-top: 8px; border-top: 2px solid var(--rule); padding-top: 6px; transition: opacity var(--t); }
+.sq-ex .ex-rules { margin-top: 14px; border-top: 2px solid var(--rule); padding-top: 10px; transition: opacity var(--t); }
 .sq-ex .ex-rules.is-empty { opacity: .35; }
-.sq-ex .ex-sub { display: flex; align-items: baseline; font: 700 17px/1.2 var(--sans); }
-.sq-ex .ex-legend { margin-left: auto; display: flex; font: 700 14px/1 var(--sans); font-style: normal; color: var(--mute); }
-.sq-ex .ex-legend span { width: 46px; text-align: center; } .sq-ex .ex-legend span:last-child { width: 70px; text-align: right; }
-.sq-ex .ex-rules table { width: 100%; border-collapse: collapse; margin-top: 3px; }
-.sq-ex .ex-rules td { font: 400 17px/1.24 var(--sans); padding: 0; vertical-align: top; color: var(--ink-2); }
-.sq-ex .ex-rules .ex-id { width: 50px; font-weight: 700; color: var(--mute); }
-.sq-ex .ex-chk { width: 46px; text-align: center; font-weight: 700; color: var(--green) !important; }
-.sq-ex .ex-sql { width: 70px; text-align: right; font: 700 16px/1.3 var(--sans) !important; color: var(--green) !important; white-space: nowrap; }
+.sq-ex .ex-sub { display: flex; align-items: baseline; font: 700 21px/1.2 var(--sans); }
+.sq-ex .ex-legend { margin-left: auto; display: flex; font: 700 16px/1 var(--sans); font-style: normal; color: var(--mute); }
+.sq-ex .ex-legend span { width: 72px; text-align: center; } .sq-ex .ex-legend span:last-child { width: 96px; text-align: right; }
+.sq-ex .ex-rules table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.sq-ex .ex-rules td { font: 400 21px/1.42 var(--sans); padding: 0; vertical-align: top; color: var(--ink-2); }
+.sq-ex .ex-rules .ex-id { width: 68px; font-weight: 700; color: var(--mute); }
+.sq-ex .ex-chk { width: 72px; text-align: center; font-weight: 700; color: var(--green) !important; }
+.sq-ex .ex-sql { width: 96px; text-align: right; font: 700 20px/1.42 var(--sans) !important; color: var(--green) !important; white-space: nowrap; }
 .sq-ex.is-stopped .ex-chk, .sq-ex.is-stopped .ex-sql { color: var(--mute-3) !important; }
-.sq-ex .ex-plan { margin-top: 6px; padding-top: 6px; border-top: 2px solid var(--rule); display: flex; gap: 12px; font: 400 17px/1.3 var(--sans); }
+.sq-ex .ex-plan { margin-top: 10px; padding-top: 10px; border-top: 2px solid var(--rule); display: flex; gap: 14px; font: 400 21px/1.3 var(--sans); }
 .sq-ex .ex-plan span { font-weight: 700; }
 .sq-ex .ex-plan b { font-weight: 400; color: var(--ink-2); }
-.sq-ex .ex-tn { font: 700 17px/1 var(--sans); margin: 8px 0 4px; }
-.sq-ex .ex-tn em { font: 400 16px/1 var(--sans); font-style: normal; color: var(--mute); margin-left: 10px; }
+.sq-ex .ex-tn { font: 700 21px/1 var(--sans); margin: 16px 0 7px; }
+.sq-ex .ex-tn em { font: 400 18px/1 var(--sans); font-style: normal; color: var(--mute); margin-left: 12px; }
 .sq-ex.is-stopped .ex-tn em { color: var(--rust); font-weight: 700; }
 .sq-ex .ex-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.sq-ex .ex-t th { font: 700 15px/1 var(--sans); color: var(--mute); text-align: left; padding: 5px 7px; background: var(--panel); border: 1px solid var(--rule); }
-.sq-ex .ex-t td { font: 400 20px/1 var(--sans); height: 28px; padding: 0 7px; border: 1px solid var(--rule); background: var(--paper); white-space: nowrap; overflow: hidden; }
-.sq-ex .ex-t td small { font-size: 15px; color: var(--mute); margin-left: 6px; }
+.sq-ex .ex-t th { font: 700 17px/1 var(--sans); color: var(--mute); text-align: left; padding: 8px 12px; background: var(--panel); border: 1px solid var(--rule); }
+.sq-ex .ex-t td { font: 400 26px/1 var(--sans); height: 42px; padding: 0 12px; border: 1px solid var(--rule); background: var(--paper); white-space: nowrap; overflow: hidden; }
+.sq-ex .ex-t td small { font-size: 18px; color: var(--mute); margin-left: 8px; }
 .sq-ex .ex-t td.is-fk { color: var(--mute); font-style: italic; }
 .sq-ex .ex-t td.is-ord:not(:empty) { box-shadow: inset 0 -2px 0 var(--mute-3); }
 .sq-ex.is-stopped .ex-t td { color: var(--mute-3); text-decoration: line-through; }
@@ -133,6 +138,16 @@
   -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 72px), transparent), linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
   mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 72px), transparent), linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
 }
+/* example toggle: a quiet text control in the footer row, beside the page number */
+.sq-toggle { position: absolute; right: 132px; top: 9px; display: flex; align-items: center; gap: 10px; padding: 4px 6px; margin: 0;
+  border: 0; border-radius: 8px; background: none; cursor: pointer; font: 700 21px/1 var(--sans); color: var(--mute-2); transition: color var(--t); }
+.sq-toggle kbd { min-width: 30px; padding: 5px 7px 4px; border: 1px solid var(--rule-2); border-radius: 6px; background: var(--paper);
+  font: 700 15px/1 var(--sans); color: var(--mute); text-align: center; transition: border-color var(--t), color var(--t); }
+.sq-toggle:hover, .sq-toggle[aria-expanded="true"] { color: var(--ink); }
+.sq-toggle:hover kbd { border-color: var(--mute-2); color: var(--ink); }
+.sq-toggle:focus { outline: none; }
+.sq-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media print { .sq-toggle { display: none; } }
 /* reduced motion last, so it overrides every transition above */
 .reduce-motion .sq-view, .reduce-motion .sq-view svg.sq, .reduce-motion .sq-view svg.sqh, .reduce-motion .sq-ex { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .sq-view, .sq-view svg.sq, .sq-view svg.sqh, .sq-ex { transition: none !important; } }
